@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:audioplayers/audioplayers.dart';
 
 void main() {
   SystemChrome.setSystemUIOverlayStyle(
@@ -270,7 +271,10 @@ class _InicioScreenState extends State<InicioScreen>
   }
 
   @override
-  void dispose() { _ctrl.dispose(); super.dispose(); }
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -825,6 +829,7 @@ class _ReproductorScreenState extends State<ReproductorScreen>
   bool isPlaying = false;
   double progress = 0;
   late AnimationController _waveCtrl;
+  final AudioPlayer _player = AudioPlayer();
 
   SoundModel get current => widget.allSounds[currentIndex];
 
@@ -832,24 +837,39 @@ class _ReproductorScreenState extends State<ReproductorScreen>
   void initState() {
     super.initState();
     currentIndex = widget.initialIndex;
-    _waveCtrl = AnimationController(vsync: this, duration: const Duration(milliseconds: 800))
-      ..repeat(reverse: true);
+    _waveCtrl = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 800),
+    );
   }
 
   @override
-  void dispose() { _waveCtrl.dispose(); super.dispose(); }
+  void dispose() {
+    _player.dispose();
+    _waveCtrl.dispose();
+    super.dispose();
+  }
 
-  void togglePlay() => setState(() {
-    isPlaying = !isPlaying;
-    if (isPlaying) _waveCtrl.repeat(reverse: true);
-    else _waveCtrl.stop();
-  });
+  void togglePlay() async {
+    if (isPlaying) {
+      await _player.pause();
+      _waveCtrl.stop();
+    } else {
+      await _player.play(AssetSource('audio/Takirari.mp3'));
+      _waveCtrl.repeat(reverse: true);
+    }
+    setState(() => isPlaying = !isPlaying);
+  }
 
-  void skip(int dir) => setState(() {
-    currentIndex = (currentIndex + dir + widget.allSounds.length) % widget.allSounds.length;
-    progress = 0;
-    isPlaying = false;
-  });
+  void skip(int dir) async {
+    await _player.stop();
+    _waveCtrl.stop();
+    setState(() {
+      currentIndex = (currentIndex + dir + widget.allSounds.length) % widget.allSounds.length;
+      progress = 0;
+      isPlaying = false;
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
